@@ -5921,12 +5921,20 @@ function contAgruparBL(rows){
   rows.forEach(r=>{ const k=String(r.mes||'')+'|'+String(r.doc||'').trim().toUpperCase(); if(!m.has(k)) m.set(k,{rows:[]}); m.get(k).rows.push(r); });
   return [...m.values()];
 }
+function contMesAnio(r){
+  const m=MES_ORDER[String(r.mes||'').toLowerCase()]; if(!m) return 999999;
+  const d=dgFecha(r.eta_blue)||dgFecha(r.eta_pto)||dgFecha(r.fdesc)||dgFecha(r.fecha);
+  let y=d?d.getFullYear():dgHoy().getFullYear();
+  if(d&&d.getMonth()+1!==m){ const dm=d.getMonth()+1; if(m-dm>6) y--; else if(dm-m>6) y++; }
+  else if(!d){ const hm=dgHoy().getMonth()+1; if(m-hm>6) y--; }
+  return y*100+m;
+}
 function sortContenedores(data){
   if(typeof alrSellarEstados==='function') alrSellarEstados();
   if(ingF&&Array.isArray(ingF.ord)&&ingF.ord.length) return ingOrdSort(data);
   return [...data].sort((a,b)=>{
-    const ma = MES_ORDER[a.mes?.toLowerCase()]||99;
-    const mb = MES_ORDER[b.mes?.toLowerCase()]||99;
+    // v3.13: el mes se ordena con su año (dic-2026 antes que ene-2027)
+    const ma = contMesAnio(a), mb = contMesAnio(b);
     if(ma!==mb) return ma-mb;
     // Dentro del mes: estado más actual primero (07 → 01) y luego ETA Puerto (más antigua primero; sin ETA al final)
     const ea=parseInt(String(a.estado||'').slice(0,2))||0, eb=parseInt(String(b.estado||'').slice(0,2))||0;
